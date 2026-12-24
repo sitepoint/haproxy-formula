@@ -183,36 +183,22 @@ Delete {{ setting }} from {{ logrotate_config }}:
 {% endif %}
 
 
-# Handle cert dirs and OCSP stapling.
-{%- set python_path = "/opt/saltstack/salt/bin" %}
+# Handle cert dirs, and clean up after the OCSP stapling this formula
+# used to configure. Let's Encrypt dropped OCSP URLs from its
+# certificates on 2025-05-07 and turned its responders off on
+# 2025-08-06, so the script fetched nothing:
+# https://letsencrypt.org/2024/12/05/ending-ocsp
 {%- set update_ocsp_path = "/usr/local/sbin/update_ocsp" %}
-{%-
-  set current_path = salt['environ.get'](
-    "PATH",
-    (
-        "/usr/local/sbin:/usr/local/bin:"
-        "/usr/sbin:/usr/bin:"
-        "/sbin:/bin"
-    ),
-  )
-%}
 
-Deploy {{ update_ocsp_path }}:
-  file.managed:
+Remove {{ update_ocsp_path }}:
+  file.absent:
     - name: {{ update_ocsp_path }}
-    - user: root
-    - group: root
-    - mode: '0700'
-    - source: salt://haproxy/files/update_ocsp
-    - requires:
-      - pkg: haproxy
 
 {%-
   for dir_name in salt["pillar.get"](
     "haproxy:cert_dirs", ["/etc/haproxy/certs"]
   )
 %}
-{%- set update_ocsp_cmd = update_ocsp_path ~ " " ~ dir_name %}
 {{ dir_name }}:
   file.directory:
     - user: root
@@ -221,23 +207,22 @@ Deploy {{ update_ocsp_path }}:
     - require:
       - pkg: haproxy
 
-Run '{{ update_ocsp_cmd }}':
-  cmd.wait:
-    - name: {{ update_ocsp_cmd }}
-    - env:
-      - PATH: {{ [python_path, current_path]|join(':') }}
-    - require:
-      - file: Deploy {{ update_ocsp_path }}
-
-Schedule regular update_ocsp executions via cron for {{ dir_name }}:
-  cron.present:
-    - name: sh -c 'PATH="{{ python_path }}:${PATH}" {{ update_ocsp_cmd }}'
+Remove the update_ocsp cron job for {{ dir_name }}:
+  cron.absent:
+    - name: sh -c 'PATH="/opt/saltstack/salt/bin:${PATH}" {{ update_ocsp_path }} {{ dir_name }}'
     - identifier: HAPROXY_OCSP_UPDATE-{{ dir_name }}
     - user: root
-    - minute: 0
-    - hour: '*/6'
+
+Remove stale OCSP responses from {{ dir_name }}:
+  file.tidied:
+    - name: {{ dir_name }}
+    - matches:
+      - '.*\.pem\.ocsp$'
+    - rmdirs: False
     - require:
-      - file: {{ update_ocsp_path }}
+      - file: {{ dir_name }}
+    - watch_in:
+      - service: haproxy.service
 {%- endfor %}
 
 {%-
@@ -262,7 +247,6 @@ Deploy {{ hap_cert_dir }}{{ ssl_name }}.pem:
     - require:
       - file: {{ hap_cert_dir }}
     - watch_in:
-      - cmd: Run '{{ update_ocsp_path }} {{ hap_cert_dir }}'
       - service: haproxy.service
 {%- endif %}
 {%- endfor %}
