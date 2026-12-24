@@ -194,11 +194,10 @@ Remove {{ update_ocsp_path }}:
   file.absent:
     - name: {{ update_ocsp_path }}
 
-{%-
-  for dir_name in salt["pillar.get"](
-    "haproxy:cert_dirs", ["/etc/haproxy/certs"]
-  )
-%}
+{%- set cert_dirs = salt["pillar.get"](
+      "haproxy:cert_dirs", ["/etc/haproxy/certs"]
+    ) %}
+{%- for dir_name in cert_dirs %}
 {{ dir_name }}:
   file.directory:
     - user: root
@@ -213,16 +212,21 @@ Remove the update_ocsp cron job for {{ dir_name }}:
     - identifier: HAPROXY_OCSP_UPDATE-{{ dir_name }}
     - user: root
 
-Remove stale OCSP responses from {{ dir_name }}:
-  file.tidied:
-    - name: {{ dir_name }}
-    - matches:
-      - '.*\.pem\.ocsp$'
-    - rmdirs: False
-    - require:
-      - file: {{ dir_name }}
+{#-
+ # update_ocsp wrote <dir><name>.pem.ocsp for each certificate. Each
+ # is removed by its own path: a file state named after the directory
+ # would also match the "file: <dir>" requisites below.
+ #}
+{%- if cert_dirs is mapping %}
+{%- for cert_name in cert_dirs[dir_name] %}
+
+Remove the stale OCSP response {{ dir_name }}{{ cert_name }}.pem.ocsp:
+  file.absent:
+    - name: {{ dir_name }}{{ cert_name }}.pem.ocsp
     - watch_in:
       - service: haproxy.service
+{%- endfor %}
+{%- endif %}
 {%- endfor %}
 
 {%-
