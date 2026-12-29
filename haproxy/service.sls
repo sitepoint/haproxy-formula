@@ -9,7 +9,7 @@ haproxy.service:
     - enable: True
     - reload: True
     - require:
-      - pkg: haproxy
+      - pkg: haproxy.install
     - watch:
       - file: haproxy.config
 {%- if salt['pillar.get']('haproxy:dhparam') %}

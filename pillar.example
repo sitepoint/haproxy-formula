@@ -5,6 +5,15 @@
 haproxy:
   # Whether the service should be running and start at boot.
   enable: True
+
+  # The package to install. Set this to use a build from another
+  # repository, such as haproxy-awslc from haproxy.com, which has to
+  # provide the same paths and "haproxy" service as Debian's. The
+  # package manager starts the new package before this formula updates
+  # the config file, so when switching an existing host, first deploy a
+  # config that both packages accept.
+  package_name: haproxy
+
   config_file_path: /etc/haproxy/haproxy.cfg
 
   # Setting log_file_path makes the formula create the containing
