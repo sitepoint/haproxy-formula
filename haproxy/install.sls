@@ -14,7 +14,7 @@ include:
 
 haproxy.install:
   pkg.installed:
-    - name: haproxy
+    - name: {{ salt['pillar.get']('haproxy:package_name', 'haproxy') }}
 {% if salt['pillar.get']('haproxy:require') %}
     - require:
 {% for item in salt['pillar.get']('haproxy:require') %}
@@ -35,7 +35,7 @@ Restart rsyslog on haproxy package install:
   service.running:
     - name: rsyslog
     - watch:
-      - pkg: haproxy
+      - pkg: haproxy.install
       - file: haproxy.config
 {% if salt['pillar.get']('haproxy:log_file_path') %}
       - file: Deploy {{ syslog_file_path }}
@@ -204,7 +204,7 @@ Remove {{ update_ocsp_path }}:
     - group: {{ salt['pillar.get']('haproxy:global:group', 'haproxy') }}
     - mode: '0750'
     - require:
-      - pkg: haproxy
+      - pkg: haproxy.install
 
 Remove the update_ocsp cron job for {{ dir_name }}:
   cron.absent:

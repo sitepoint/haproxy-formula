@@ -28,6 +28,15 @@ Install, configure and run ``haproxy`` service.
 
 Install ``haproxy`` from packages.
 
+The package is ``haproxy`` unless the ``haproxy:package_name`` pillar names
+another, such as ``haproxy-awslc`` from haproxy.com's repository. This formula
+doesn't add the repository: list the state that does in ``haproxy:include`` and
+``haproxy:require``. The package has to install the same paths and ``haproxy``
+service as Debian's. Switching packages replaces one with the other and restarts
+HAProxy with the config file already on the host, before this formula updates it,
+so first deploy a config that both packages accept. Some builds reject options
+that others need: those built with AWS-LC don't support ``ssl-dh-param-file``.
+
 If ``log_file_path`` is set, this state also creates the directory containing it
 and manages the rsyslog drop-in named by ``syslog_file_path`` (by default
 ``/etc/rsyslog.d/49-haproxy.conf``), replacing the copy shipped in the haproxy
