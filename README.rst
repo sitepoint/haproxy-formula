@@ -90,6 +90,10 @@ Currently, only a handful of options can be set using the pillar:
   + reqadd: an array of reqadd statements. Looped over and put in the configuration, no parsing
   + default_backend: sets the default backend
   + acls: a list of acls, not parsed, simply looped and put in to the configuration
+  + http_response: a list of http-response rules, looped over, not parsed. They don't apply to responses
+    HAProxy generates itself, such as redirects and error pages
+  + http_after_response: a list of http-after-response rules, looped over, not parsed. They apply to every
+    response, including those HAProxy generates (HAProxy 2.2 or newer). Listens and backends accept both lists too
   + use_backends: a list of use_backend statements, looped over, not parsed
 
 - Backend; Backend(s) is a list of the backends you desire to have in your haproxy setup, per backend you can set:
