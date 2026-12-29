@@ -143,6 +143,11 @@ haproxy:
       bind: "*:443 ssl crt /etc/ssl/private/certificate-chain-and-key-combined.pem"
       reqadd:
         - "X-Forwarded-Proto:\\ https"
+      # Unlike http_response, this also applies to responses HAProxy
+      # generates itself, such as redirects and error pages. Listens and
+      # backends accept it too. It needs HAProxy 2.2.
+      http_after_response:
+        - set-header strict-transport-security max-age=63072000
       default_backend: www-backend
       acls:
         - url_static       path_beg       -i /static /images /javascript /stylesheets

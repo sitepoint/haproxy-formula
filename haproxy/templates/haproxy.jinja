@@ -138,6 +138,11 @@ listen {{ listener_config.name|default(listener) }}
     http-response {{ http_response }}
       {%- endfor %}
     {%- endif %}
+    {%- if 'http_after_response' in listener_config %}
+      {%- for http_after_response in listener_config.http_after_response %}
+    http-after-response {{ http_after_response }}
+      {%- endfor %}
+    {%- endif %}
     {%- if 'stick_table' in listener_config %}
       {%- for stick_table in listener_config.stick_table %}
     stick-table {{ stick_table }}
@@ -271,6 +276,11 @@ frontend {{ frontend_config.name|default(frontend) }}
     http-response {{ http_response }}
       {%- endfor %}
     {%- endif %}
+    {%- if 'http_after_response' in frontend_config %}
+      {%- for http_after_response in frontend_config.http_after_response %}
+    http-after-response {{ http_after_response }}
+      {%- endfor %}
+    {%- endif %}
     {%- if 'stick_table' in frontend_config %}
       {%- for stick_table in frontend_config.stick_table %}
     stick-table {{ stick_table }}
@@ -364,6 +374,11 @@ backend {{ backend_config.name|default(backend) }}
     {%- if 'http_response' in backend_config %}
       {%- for http_response in backend_config.http_response %}
     http-response {{ http_response }}
+      {%- endfor %}
+    {%- endif %}
+    {%- if 'http_after_response' in backend_config %}
+      {%- for http_after_response in backend_config.http_after_response %}
+    http-after-response {{ http_after_response }}
       {%- endfor %}
     {%- endif %}
     {%- if 'stick_table' in backend_config %}
